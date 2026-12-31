@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="أردو">
+<title>درس الأردو اليومي</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@500&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f7f6;--card:#fff;--ink:#12302e;--mute:#557270;--main:#0b6e66;--hi:#f2a93b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1b1a;--card:#172826;--ink:#e8f1ef;--mute:#9db8b4;--main:#4cc3b5;color-scheme:dark}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:17px/1.7 Tajawal,sans-serif}
+main{max-width:560px;margin:auto}
+h1{margin:0;font-size:26px}
+select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--main);border-radius:8px;padding:8px 14px;cursor:pointer}
+select{width:100%;margin:12px 0}
+.p{background:var(--card);border-inline-start:4px solid var(--hi);padding:12px 16px;margin:10px 0}
+.ur{font:500 25px/2.3 'Noto Nastaliq Urdu',serif;direction:rtl;color:var(--main)}
+small{color:var(--mute);display:block}
+.ok{background:var(--main);color:var(--bg)}
+.no{opacity:.45}
+#quiz button{display:block;width:100%;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>درس الأردو اليومي</h1>
+<small id="prog"></small>
+<select id="sel" aria-label="اختر الدرس"></select>
+<div id="list"></div>
+<div class="p"><b>تمرين مع جارك</b><div id="task"></div></div>
+<p><button id="qb">اختبرني</button> <button id="done">أنهيت الدرس</button></p>
+<div id="quiz"></div>
+<small id="note"></small>
+</main>
+<script>
+// كل عبارة: أردو | هندي (للصوت البديل) | النطق | المعنى
+const L=[
+["التحية","سلّم عليه واسأله عن حاله.",
+"السلام علیکم|अस्सलामु अलैकुम|السَّلامُ عَلَيكُم|السلام عليكم","صبح بخیر|सुबह बख़ैर|صُبَح بَخَير|صباح الخير","آپ کیسے ہیں؟|आप कैसे हैं?|آپ كَيسے هَين؟|كيف حالك؟","میں ٹھیک ہوں|मैं ठीक हूँ|مَين ٹھيك هُون|أنا بخير","شکریہ|शुक्रिया|شُكْرِيَہ|شكراً","خدا حافظ|ख़ुदा हाफ़िज़|خُدا حافِظ|مع السلامة"],
+["التعارف","عرّفه بنفسك واسأله من أين هو.",
+"آپ کا نام کیا ہے؟|आपका नाम क्या है?|آپ كا نام كيا هَي؟|ما اسمك؟","میرا نام مشعل ہے|मेरा नाम मिशअल है|ميرا نام مشعل هَي|اسمي مشعل","آپ کہاں سے ہیں؟|आप कहाँ से हैं?|آپ كَهان سے هَين؟|من أين أنت؟","میں سعودی عرب سے ہوں|मैं सऊदी अरब से हूँ|مَين سعودی عرب سے هُون|أنا من السعودية","آپ کیا کام کرتے ہیں؟|आप क्या काम करते हैं?|آپ كيا كام كَرتے هَين؟|ماذا تعمل؟","آپ سے مل کر خوشی ہوئی|आपसे मिलकर ख़ुशी हुई|آپ سے مِل كَر خُوشي هُوئي|سعدت بلقائك"],
+["الفهم","اطلب منه أن يتكلم ببطء ويعيد.",
+"جی ہاں|जी हाँ|جي هان|نعم","جی نہیں|जी नहीं|جي نَهِين|لا","مجھے سمجھ نہیں آئی|मुझे समझ नहीं आई|مُجهے سَمَجھ نَهِين آئي|لم أفهم","آہستہ بولیے|आहिस्ता बोलिए|آهِستہ بولِيے|تكلم ببطء","دوبارہ کہیے|दोबारा कहिए|دوبارہ كَهِيے|أعد من فضلك","مجھے تھوڑی اردو آتی ہے|मुझे थोड़ी उर्दू आती है|مُجهے تهوڑي أُردو آتي هَي|أعرف قليلاً من الأردو"],
+["الأرقام","عدّ معه من واحد إلى خمسة.",
+"ایک|एक|أيك|واحد","دو|दो|دو|اثنان","تین|तीन|تين|ثلاثة","چار|चार|چار|أربعة","پانچ|पाँच|پانْچ|خمسة","کتنے بجے ہیں؟|कितने बजे हैं?|كِتنے بَجے هَين؟|كم الساعة؟"],
+["الدعوة","ادعه بلطف إلى درس أو محاضرة.",
+"اللہ ایک ہے|अल्लाह एक है|الله أيك هَي|الله واحد","اسلام امن کا دین ہے|इस्लाम अमन का दीन है|إسلام أمن كا دين هَي|الإسلام دين السلام","نماز کا وقت ہو گیا ہے|नमाज़ का वक़्त हो गया है|نَماز كا وقت هو گيا هَي|حان وقت الصلاة","آئیے مسجد چلیں|आइए मस्जिद चलें|آئِيے مسجد چَلين|هيا إلى المسجد","یہ کتاب آپ کے لیے ہے|यह किताब आपके लिए है|يہ كتاب آپ كے لِيے هَي|هذا الكتاب لك","اللہ آپ کو برکت دے|अल्लाह आपको बरकत दे|الله آپ كو بَرَكَت دے|بارك الله فيك"]];
+const $=i=>document.getElementById(i);
+let done=[];try{done=JSON.parse(localStorage.getItem('urdu')||'[]')}catch(e){}
+let cur=Math.max(0,L.findIndex((_,i)=>!done.includes(i)));
+function say(u,h){
+ const s=window.speechSynthesis;if(!s){$('note').textContent='جهازك لا يدعم الصوت.';return}
+ const v=s.getVoices(),ur=v.find(x=>x.lang.startsWith('ur'));
+ const m=new SpeechSynthesisUtterance(ur?u:h);
+ if(ur)m.voice=ur;m.lang=ur?ur.lang:'hi-IN';m.rate=.8;s.cancel();s.speak(m)}
+function menu(){
+ $('sel').innerHTML=L.map((l,i)=>`<option value="${i}">الدرس ${i+1}: ${l[0]}${done.includes(i)?' ✓':''}</option>`).join('');
+ $('sel').value=cur;$('prog').textContent=`أنهيت ${done.length} من ${L.length} دروس`}
+function show(){
+ menu();$('quiz').innerHTML='';$('task').textContent=L[cur][1];$('list').innerHTML='';
+ L[cur].slice(2).forEach(r=>{const[u,h,p,a]=r.split('|');const d=document.createElement('div');d.className='p';
+  d.innerHTML=`<div class="ur" lang="ur">${u}</div><b>${p}</b><small>${a}</small><button>استمع</button>`;
+  d.querySelector('button').onclick=()=>say(u,h);$('list').append(d)})}
+const mix=a=>a.sort(()=>Math.random()-.5);
+function quiz(){
+ const all=L[cur].slice(2).map(r=>r.split('|'));
+ const q=all[Math.random()*all.length|0];
+ const opts=mix([q,...mix(all.filter(x=>x!==q)).slice(0,2)]);
+ $('quiz').innerHTML=`<div class="ur" lang="ur">${q[0]}</div>`;
+ opts.forEach(o=>{const b=document.createElement('button');b.textContent=o[3];
+  b.onclick=()=>{if(o===q){b.className='ok';setTimeout(quiz,900)}else b.className='no'};$('quiz').append(b)})}
+$('sel').onchange=e=>{cur=+e.target.value;show()};
+$('qb').onclick=quiz;
+$('done').onclick=()=>{if(!done.includes(cur))done.push(cur);try{localStorage.setItem('urdu',JSON.stringify(done))}catch(e){}
+ if(cur<L.length-1)cur++;show();scrollTo(0,0)};
+show();
+</script>
+</body>
+</html>
